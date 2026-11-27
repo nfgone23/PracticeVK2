@@ -1,0 +1,138 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="iot-lossless" name="Streaming vs Batch (Kappa)">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2100" pageHeight="800" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="title" value="Поток событий без потерь и задвоений: live-мониторинг + суточные отчёты (Kappa) — Алфёров С.С., вариант 2" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="1300" height="40" as="geometry"/>
+        </mxCell>
+
+        <!-- Источник -->
+        <mxCell id="src" value="&lt;b&gt;IoT-датчики / клики / телеметрия&lt;/b&gt;&lt;br&gt;(в Docker: producer.py)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="20" y="250" width="150" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Kafka -->
+        <mxCell id="kafka" value="&lt;b&gt;Kafka: топик iot.events&lt;/b&gt;&lt;br&gt;3 партиции, key = device_id&lt;br&gt;retention 7 дней (replay)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="330" y="250" width="170" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Spark -->
+        <mxCell id="spark" value="&lt;b&gt;Spark Structured Streaming&lt;/b&gt;&lt;br&gt;разбор JSON + валидация&lt;br&gt;event_time / ingest_time, late_flag&lt;br&gt;dropDuplicates в батче&lt;br&gt;foreachBatch (идемпотентный sink)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="660" y="220" width="230" height="140" as="geometry"/>
+        </mxCell>
+
+        <!-- DLQ -->
+        <mxCell id="dlq" value="&lt;b&gt;MinIO: lake/dlq&lt;/b&gt;&lt;br&gt;битые сообщения (parquet)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="660" y="500" width="230" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- Bronze -->
+        <mxCell id="bronze" value="&lt;b&gt;MinIO: lake/bronze&lt;/b&gt;&lt;br&gt;сырой лог valid-событий (parquet)&lt;br&gt;источник для replay / backfill" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="500" width="210" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Postgres events -->
+        <mxCell id="pg" value="&lt;b&gt;PostgreSQL: events&lt;/b&gt;&lt;br&gt;PRIMARY KEY (event_id)&lt;br&gt;event_time, ingest_time, late_flag" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="250" width="210" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Iceberg target -->
+        <mxCell id="iceberg" value="&lt;b&gt;Целевое хранилище (в проде)&lt;/b&gt;&lt;br&gt;Iceberg на MinIO + Lakekeeper&lt;br&gt;запросы через Trino" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="70" width="210" height="90" as="geometry"/>
+        </mxCell>
+
+        <!-- Live metrics -->
+        <mxCell id="live" value="&lt;b&gt;PostgreSQL: live_metrics&lt;/b&gt;&lt;br&gt;окна 1 мин по event_time&lt;br&gt;PK (window, device, metric)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="1430" y="130" width="200" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Daily job -->
+        <mxCell id="daily" value="&lt;b&gt;Batch: daily_report.sql&lt;/b&gt;&lt;br&gt;суммы за сутки D по event_time&lt;br&gt;перезапуск D на следующий день&lt;br&gt;(подхватывает самые поздние)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="1430" y="320" width="200" height="100" as="geometry"/>
+        </mxCell>
+
+        <!-- Daily report -->
+        <mxCell id="report" value="&lt;b&gt;PostgreSQL: daily_report&lt;/b&gt;&lt;br&gt;PK (date, device, metric)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="1430" y="510" width="200" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- Consumers -->
+        <mxCell id="dash" value="&lt;b&gt;Живой мониторинг&lt;/b&gt;&lt;br&gt;(psql / Grafana)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="1790" y="130" width="170" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="bi" value="&lt;b&gt;Суточные отчёты бизнесу&lt;/b&gt;&lt;br&gt;(CSV / BI)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="1790" y="510" width="170" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- Стрелки -->
+        <mxCell id="e1" value="JSON-события, at-least-once&lt;br&gt;(дубли, задержки, вразнобой)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="src" target="kafka">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" value="readStream&lt;br&gt;startingOffsets=earliest" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="kafka" target="spark">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" value="битые / неполные&lt;br&gt;сообщения" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="spark" target="dlq">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" value="весь валидный поток (с дублями),&lt;br&gt;путь batch_id=N, overwrite" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="spark" target="bronze">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="860" y="540"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" value="INSERT ... ON CONFLICT&lt;br&gt;(event_id) DO NOTHING" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="spark" target="pg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6" value="пересчёт затронутых окон&lt;br&gt;по event_time (UPSERT)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="pg" target="live">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e7" value="SELECT / дашборд" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;fontSize=11;dashed=1;strokeColor=#666666;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="live" target="dash">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e8" value="SELECT за сутки&lt;br&gt;по event_time" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="pg" target="daily">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e9" value="UPSERT&lt;br&gt;(идемпотентно)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="daily" target="report">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e10" value="выгрузка" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;fontSize=11;dashed=1;strokeColor=#666666;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="report" target="bi">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e11" value="в проде: MERGE INTO&lt;br&gt;по event_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;fontSize=11;dashed=1;strokeColor=#666666;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="spark" target="iceberg">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="775" y="115"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Легенда -->
+        <mxCell id="lg_title" value="Легенда" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="400" width="200" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg1" value="Источник / внешний вход" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="20" y="430" width="260" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg2" value="Брокер сообщений (Kafka)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="20" y="460" width="260" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg3" value="Обработка (Spark streaming / batch SQL)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="20" y="490" width="260" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg4" value="Объектное хранилище (MinIO)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="20" y="520" width="260" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg5" value="База данных (PostgreSQL)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="20" y="550" width="260" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg6" value="Серый пунктир — не реализовано в Docker (целевая схема)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;fontColor=#333333;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="20" y="580" width="260" height="36" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
